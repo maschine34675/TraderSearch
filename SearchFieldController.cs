@@ -1,26 +1,32 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Reflection;
 using EFT;
 using EFT.InventoryLogic;
 using EFT.UI;
-using HarmonyLib;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
+#if SPT50
+using Il2CppInterop.Runtime.Attributes;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
+#endif
 
 namespace TraderSearch
 {
     public abstract class SearchFieldController : MonoBehaviour
     {
-        private static readonly FieldInfo StashSearchWindowField = AccessTools.Field(typeof(ItemUiContext), "_stashSearchWindow");
-        private static readonly FieldInfo SearchFieldField = AccessTools.Field(typeof(StashSearchWindow), "_searchField");
         private static readonly List<SearchFieldController> LiveControllers = new List<SearchFieldController>();
         private static bool _templateMissingLogged;
 
         private int _lastFocusedFrame = -100;
+
+#if SPT50
+        protected SearchFieldController(IntPtr pointer) : base(pointer)
+        {
+        }
+#endif
 
         protected TMP_InputField SearchField { get; private set; }
 
@@ -183,7 +189,11 @@ namespace TraderSearch
 
         protected static Rect LocalRect(RectTransform target, RectTransform relativeTo)
         {
+#if SPT50
+            var corners = new Il2CppStructArray<Vector3>(4);
+#else
             Vector3[] corners = new Vector3[4];
+#endif
             target.GetWorldCorners(corners);
             Vector3 min = relativeTo.InverseTransformPoint(corners[0]);
             Vector3 max = relativeTo.InverseTransformPoint(corners[2]);
@@ -208,14 +218,13 @@ namespace TraderSearch
             {
                 return null;
             }
-            StashSearchWindow window = StashSearchWindowField?.GetValue(context) as StashSearchWindow;
-            if (window == null)
-            {
-                return null;
-            }
-            return SearchFieldField?.GetValue(window) as TMP_InputField;
+            StashSearchWindow window = context._stashSearchWindow;
+            return window != null ? window._searchField : null;
         }
 
+#if SPT50
+        [HideFromIl2Cpp]
+#endif
         private IEnumerator ReapplyPlacementAtEndOfFrame()
         {
             yield return new WaitForEndOfFrame();

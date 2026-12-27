@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+## [3.0.0]
+
+### Forge version notes
+- For SPT 5.0. On SPT 4.1 stay on version 2.1.0, which has the same features.
+
+### Added
+- A build for SPT 5.0 (`Spt50/TraderSearch50.csproj`, IL2CPP) from the same sources. This release is for SPT 5.0 only; the SPT 4.1 build from this source behaves as in 2.1.0.
+- Release builds write a zip named for its SPT version to `dist/`.
+
 ## [2.1.0]
 
 ### Forge version notes

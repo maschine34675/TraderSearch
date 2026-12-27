@@ -9,10 +9,14 @@
     <Nullable>disable</Nullable>
     <LangVersion>latest</LangVersion>
     <Deterministic>true</Deterministic>
-    <AssemblyVersion>2.1.0</AssemblyVersion>
+    <AssemblyVersion>3.0.0</AssemblyVersion>
     <FileVersion>$(AssemblyVersion)</FileVersion>
     <Version>$(AssemblyVersion)</Version>
     <Configurations>Debug;Release</Configurations>
+    <!-- Spt50\ holds the SPT 5.0 project, which compiles these sources with its own references. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);Spt50\**</DefaultItemExcludes>
+    <!-- Every build is copied into the SPT install it sits in; -p:DeployToSpt=false skips that. -->
+    <DeployToSpt Condition="'$(DeployToSpt)' == ''">true</DeployToSpt>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)' == 'Debug'">
@@ -88,8 +92,23 @@
     </Reference>
   </ItemGroup>
 
-  <Target Name="PostBuild" AfterTargets="PostBuildEvent">
+  <Target Name="PostBuild" AfterTargets="PostBuildEvent" Condition="'$(DeployToSpt)' == 'true'">
     <Exec Command="copy &quot;$(TargetPath)&quot; &quot;$(ProjectDir)\..\..\BepInEx\plugins\$(TargetFileName)&quot;" />
+  </Target>
+
+  <!-- The release zip extracts over the SPT folder and is named for its SPT version: the DLL has the same name in both. -->
+  <Target Name="CreateReleaseZip" AfterTargets="Build" Condition="'$(Configuration)' == 'Release'">
+    <PropertyGroup>
+      <PackageRoot>$(ProjectDir)obj\package\</PackageRoot>
+      <PackagePluginDir>$(PackageRoot)BepInEx\plugins\</PackagePluginDir>
+      <ReleaseZipPath>$(ProjectDir)dist\maschine-TraderSearch-$(AssemblyVersion)-SPT4.1.zip</ReleaseZipPath>
+    </PropertyGroup>
+    <RemoveDir Directories="$(PackageRoot)" />
+    <MakeDir Directories="$(PackagePluginDir);$(ProjectDir)dist" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(PackagePluginDir)" />
+    <Delete Files="$(ReleaseZipPath)" />
+    <ZipDirectory SourceDirectory="$(PackageRoot)" DestinationFile="$(ReleaseZipPath)" />
+    <Message Importance="high" Text="Release package created: $(ReleaseZipPath)" />
   </Target>
 
 </Project>

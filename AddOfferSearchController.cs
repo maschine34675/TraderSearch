@@ -9,9 +9,15 @@ using EFT.InventoryLogic;
 using EFT.UI;
 using EFT.UI.DragAndDrop;
 using EFT.UI.Ragfair;
+#if SPT50
+using Il2CppInterop.Runtime.Attributes;
+using Il2CppInterop.Runtime.InteropTypes;
+#else
 using HarmonyLib;
+#endif
 using UnityEngine;
 using UnityEngine.UI;
+using Grid = EFT.InventoryLogic.Grid;
 
 namespace TraderSearch
 {
@@ -23,7 +29,9 @@ namespace TraderSearch
         private const float RebuildDelay = 0.15f;
         private const int ResultRows = 10;
 
+#if !SPT50
         private static readonly FieldInfo FilterRulesField = AccessTools.Field(typeof(FilterPanel), "_filterRules");
+#endif
 
         public static AddOfferSearchController Current { get; private set; }
         public static bool SuppressDeselect { get; private set; }
@@ -46,6 +54,12 @@ namespace TraderSearch
         private FilterPanel.FilterRule _wantedCategory;
         private bool _wantedCategoryShown = true;
 
+#if SPT50
+        public AddOfferSearchController(IntPtr pointer) : base(pointer)
+        {
+        }
+
+#endif
         public void OnAddOfferWindowShown(AddOfferWindow window, NewOfferItemContext itemContext, InventoryController inventoryController, ItemUiContext itemUiContext)
         {
             Current = this;
@@ -125,12 +139,26 @@ namespace TraderSearch
 
         private void ShowResults()
         {
+#if SPT50
+            GridItemCollection contained = _stashGrid.ContainedItems;
+            var found = new List<(Item item, int x, int y)>();
+            foreach (Item item in contained.ItemsKeyList)
+            {
+                if (MatchesQuery(item))
+                {
+                    LocationInGrid location = contained.GetLocation(item);
+                    found.Add((item, location.x, location.y));
+                }
+            }
+            List<Item> matches = found.OrderBy(entry => entry.y).ThenBy(entry => entry.x).Select(entry => entry.item).ToList();
+#else
             List<Item> matches = _stashGrid.ContainedItems
                 .Where(pair => MatchesQuery(pair.Key))
                 .OrderBy(pair => pair.Value.y)
                 .ThenBy(pair => pair.Value.x)
                 .Select(pair => pair.Key)
                 .ToList();
+#endif
 
             if (!_showingResults)
             {
@@ -219,7 +247,7 @@ namespace TraderSearch
             {
                 return;
             }
-            int index = FilterRulesField?.GetValue(null) is FilterPanel.FilterRule[] rules ? Array.IndexOf(rules, _wantedCategory) : -1;
+            int index = IndexOfRule(_wantedCategory);
             if (index < 0 || index >= panel._filterTabs.Length)
             {
                 return;
@@ -232,12 +260,44 @@ namespace TraderSearch
             }
         }
 
+        private static int IndexOfRule(FilterPanel.FilterRule wanted)
+        {
+#if SPT50
+            var rules = FilterPanel._filterRules;
+            for (int i = 0; rules != null && i < rules.Length; i++)
+            {
+                if (Same(rules[i], wanted))
+                {
+                    return i;
+                }
+            }
+            return -1;
+#else
+            return FilterRulesField?.GetValue(null) is FilterPanel.FilterRule[] rules ? Array.IndexOf(rules, wanted) : -1;
+#endif
+        }
+#if SPT50
+        [HideFromIl2Cpp]
+        private static bool Same(IIl2CppObjectBase a, IIl2CppObjectBase b)
+        {
+            return a != null && b != null ? a.Pointer == b.Pointer : a == null && b == null;
+        }
+#else
+        private static bool Same(object a, object b)
+        {
+            return ReferenceEquals(a, b);
+        }
+#endif
+
         private float CurrentScroll()
         {
             ScrollRect scrollRect = _gridView.GetComponentInParent<ScrollRect>();
             return scrollRect != null ? scrollRect.verticalNormalizedPosition : 1f;
         }
 
+#if SPT50
+        [HideFromIl2Cpp]
+#endif
         private IEnumerator ScrollAtEndOfFrame(float position)
         {
             yield return new WaitForEndOfFrame();
@@ -250,7 +310,7 @@ namespace TraderSearch
 
         private void Subscribe(InventoryController controller)
         {
-            if (controller == _subscribedController)
+            if (Same(controller, _subscribedController))
             {
                 return;
             }
@@ -279,7 +339,7 @@ namespace TraderSearch
 
         private void OnItemAdded(AddItemEventArgs args)
         {
-            if (_showingResults && args.Status == CommandStatus.Succeed && args.To != null && args.To.Container == _stashGrid)
+            if (_showingResults && args.Status == CommandStatus.Succeed && args.To != null && Same(args.To.Container, _stashGrid))
             {
                 ScheduleRebuild();
             }

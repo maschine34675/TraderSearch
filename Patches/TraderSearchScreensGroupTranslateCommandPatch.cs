@@ -2,7 +2,11 @@ using System.Reflection;
 using EFT.InputSystem;
 using EFT.UI;
 using HarmonyLib;
+#if SPT50
+using SPTushonka.Reflection.Patching;
+#else
 using SPT.Reflection.Patching;
+#endif
 
 namespace TraderSearch.Patches
 {

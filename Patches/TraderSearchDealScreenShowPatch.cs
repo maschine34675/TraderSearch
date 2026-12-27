@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using Comfort.Common;
 using EFT;
 using EFT.InventoryLogic;
 using EFT.Quests;
@@ -8,7 +9,11 @@ using EFT.Trading;
 using EFT.UI;
 using EFT.UI.DragAndDrop;
 using HarmonyLib;
+#if SPT50
+using SPTushonka.Reflection.Patching;
+#else
 using SPT.Reflection.Patching;
+#endif
 
 namespace TraderSearch.Patches
 {
@@ -24,12 +29,18 @@ namespace TraderSearch.Patches
                 typeof(ETradeMode),
                 typeof(ItemUiContext),
                 typeof(QuestController),
+#if SPT50
+                typeof(Il2CppSystem.Collections.Generic.IEnumerable<Trader>),
+                typeof(Il2CppSystem.Threading.Tasks.Task<IResult>),
+                typeof(bool)
+#else
                 typeof(IEnumerable<Trader>)
+#endif
             });
         }
 
         [PatchPostfix]
-        private static void Postfix(TraderDealScreen __instance, TradingGridView ____traderGridView, DefaultUIButton ____updateAssort, FilterTab ____allItemsTab)
+        private static void Postfix(TraderDealScreen __instance)
         {
             try
             {
@@ -38,7 +49,7 @@ namespace TraderSearch.Patches
                 {
                     controller = __instance.gameObject.AddComponent<TraderSearchController>();
                 }
-                controller.OnTraderScreenShown(____traderGridView, ____updateAssort, ____allItemsTab);
+                controller.OnTraderScreenShown(__instance._traderGridView, __instance._updateAssort, __instance._allItemsTab);
             }
             catch (Exception ex)
             {

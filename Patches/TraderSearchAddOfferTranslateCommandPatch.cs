@@ -3,7 +3,12 @@ using EFT.InputSystem;
 using EFT.UI;
 using EFT.UI.Ragfair;
 using HarmonyLib;
+#if SPT50
+using Il2CppInterop.Runtime.InteropTypes;
+using SPTushonka.Reflection.Patching;
+#else
 using SPT.Reflection.Patching;
+#endif
 
 namespace TraderSearch.Patches
 {
@@ -15,9 +20,16 @@ namespace TraderSearch.Patches
         }
 
         [PatchPrefix]
+#if SPT50
+        private static bool Prefix(Il2CppObjectBase __instance, ECommand command, ref InputNode.ETranslateResult __result)
+        {
+            AddOfferWindow window = __instance?.TryCast<AddOfferWindow>();
+            if (window == null)
+#else
         private static bool Prefix(object __instance, ECommand command, ref InputNode.ETranslateResult __result)
         {
             if (!(__instance is AddOfferWindow window))
+#endif
             {
                 return true;
             }

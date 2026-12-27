@@ -16,10 +16,16 @@ namespace TraderSearch
         private Transform _updateButton;
         private Transform _loyaltyPanel;
 
+#if SPT50
+        public TraderSearchController(System.IntPtr pointer) : base(pointer)
+        {
+        }
+
+#endif
         public static bool IsSearchFilterActive(FilterPanel panel)
         {
             TraderSearchController controller = Current;
-            return controller != null && controller.Query.Length > 0 && panel != null && ReferenceEquals(panel, _activeTraderFilterPanel);
+            return controller != null && controller.Query.Length > 0 && panel != null && panel == _activeTraderFilterPanel;
         }
 
         public static bool Matches(Item item)
@@ -52,7 +58,7 @@ namespace TraderSearch
             {
                 Current = null;
             }
-            if (ReferenceEquals(_activeTraderFilterPanel, _traderGridView != null ? _traderGridView.FilterPanel : null))
+            if (_activeTraderFilterPanel == (_traderGridView != null ? _traderGridView.FilterPanel : null))
             {
                 _activeTraderFilterPanel = null;
             }

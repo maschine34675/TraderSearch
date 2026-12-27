@@ -13,10 +13,10 @@ Find items by name where the game gives you no search: in the trader buy window 
 
 ## Requirements and compatibility
 
-- SPT: 4.1.x, tested on SPT 4.1.5.
+- SPT: 5.0.x. Tested on SPT 5.0.0. This version does not run on older ones: for SPT 4.1 use version 2.1.0, for SPT 4.0 version 1.0.0.
 - Components: client only; nothing to install on the server.
 - Dependencies: none.
-- UIFixes: both searches were tested together with UIFixes. While the Add Offer search field has focus, UIFixes' Enter/Space shortcut for posting offers does not post (see Usage).
+- UIFixes: both searches were tested together with UIFixes on SPT 4.1; on SPT 5.0 this is not tested yet. While the Add Offer search field has focus, UIFixes' Enter/Space shortcut for posting offers does not post (see Usage).
 - Fika: compatible. The mod only changes local menu screens and sends nothing over the network.
 
 ## Installation
@@ -47,6 +47,10 @@ None.
 - An item you selected before searching stays selected even when the results do not show it.
 - With UIFixes' stash scroll synchronization turned on, closing the Add Offer window while a search is active can leave the synchronized stash scroll position where the results list was. Clearing the search before closing avoids it.
 - Only item names are searched, not item descriptions or categories.
+
+## Building
+
+`dotnet build TraderSearch.csproj -c Release` builds the SPT 4.1 version against the installation the repository sits in and copies the DLL there; `-p:DeployToSpt=false` skips the copy. `dotnet build Spt50/TraderSearch50.csproj -c Release` builds the SPT 5.0 version from the same sources, with its references from NuGet; `-p:Deploy50=true` copies it into the SPT 5.0 installation. Both write a zip to `dist/`; only the SPT 5.0 one is released.
 
 ## Support
 

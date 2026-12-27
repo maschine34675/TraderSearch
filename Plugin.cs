@@ -1,23 +1,45 @@
 using System;
 using BepInEx;
 using BepInEx.Logging;
+#if SPT50
+using BepInEx.Unity.IL2CPP;
+using Il2CppInterop.Runtime.Injection;
+using SPTushonka.Reflection.Patching;
+#else
 using SPT.Reflection.Patching;
+#endif
 using TraderSearch.Patches;
 
 namespace TraderSearch
 {
     [BepInPlugin(PluginGuid, PluginName, PluginVersion)]
+#if SPT50
+    [BepInDependency("com.sptushonka.core", ">=5.0.0")]
+    public class Plugin : BasePlugin
+#else
     public class Plugin : BaseUnityPlugin
+#endif
     {
         public const string PluginGuid = "com.maschine.TraderSearch";
         public const string PluginName = "maschine-TraderSearch";
-        public const string PluginVersion = "2.1.0";
+        public const string PluginVersion = "3.0.0";
 
+#if SPT50
+        public static new ManualLogSource Log;
+
+        public override void Load()
+        {
+            Log = base.Log;
+            ClassInjector.RegisterTypeInIl2Cpp<SearchFieldController>();
+            ClassInjector.RegisterTypeInIl2Cpp<TraderSearchController>();
+            ClassInjector.RegisterTypeInIl2Cpp<AddOfferSearchController>();
+#else
         public static ManualLogSource Log;
 
         private void Awake()
         {
             Log = Logger;
+#endif
             Register(() => new TraderSearchDealScreenShowPatch(), "TraderDealScreen.Show", "the search field will not appear in the trader window");
             Register(() => new TraderSearchHandbookFilterPatch(), "HandbookFilterPanel.GetFilteredItems", "typing a search will not filter the trader grid");
             Register(() => new TraderSearchDealScreenUpdatePatch(), "TraderDealScreen.Update", "pressing SPACE while typing could buy the selected item");
